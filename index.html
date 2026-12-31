@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    /* =========================================
+       1. THEME VARIABLES & BASE STYLES
+       ========================================= */
+    :root {
+      --bg-dark: #0f172a;          /* Deep slate/navy background */
+      --card-bg: #1e293b;          /* Elevated dark card */
+      --cell-bg: #334155;          /* Individual board cell */
+      --cell-hover: #475569;       /* Cell hover state */
+      --border-color: #334155;     /* Subtle card border */
+      --text-main: #f8fafc;        /* Crisp white text */
+      --text-muted: #94a3b8;       /* Muted label text */
+      --color-x: #ff6b6b;          /* Coral/pink for Player X */
+      --color-o: #4ecdc4;          /* Bright cyan/teal for Player O */
+      --win-glow-x: rgba(255, 107, 107, 0.25);
+      --win-glow-o: rgba(78, 205, 196, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    /* =========================================
+       2. MAIN GAME CARD CONTAINER
+       ========================================= */
+    .game-container {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      padding: 2rem;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      margin-bottom: 1.25rem;
+    }
+
+    /* =========================================
+       3. SCOREBOARD
+       ========================================= */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .score-card {
+      background-color: var(--bg-dark);
+      border-radius: 12px;
+      padding: 0.75rem 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .score-label {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .score-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .score-x .score-value { color: var(--color-x); }
+    .score-o .score-value { color: var(--color-o); }
+    .score-draw .score-value { color: var(--text-main); }
+
+    /* =========================================
+       4. STATUS BANNER
+       ========================================= */
+    .status-banner {
+      background-color: rgba(15, 23, 42, 0.6);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-bottom: 1.25rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+      transition: color 0.2s ease;
+    }
+
+    .status-x { color: var(--color-x); }
+    .status-o { color: var(--color-o); }
+
+    /* =========================================
+       5. 3x3 GAME BOARD & CELLS
+       ========================================= */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .cell {
+      background-color: var(--cell-bg);
+      border: 2px solid transparent;
+      border-radius: 14px;
+      aspect-ratio: 1 / 1;          /* Keeps cells perfectly square */
+      font-size: 3rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.2s ease;
+      user-select: none;
+    }
+
+    /* Smooth hover elevation for empty cells */
+    .cell:hover:not(.taken) {
+      background-color: var(--cell-hover);
+      transform: translateY(-3px);
+    }
+
+    .cell.taken {
+      cursor: default;
+    }
+
+    /* Player colors + pop-in animation */
+    .cell.x {
+      color: var(--color-x);
+      animation: popIn 0.22s ease-out forwards;
+    }
+
+    .cell.o {
+      color: var(--color-o);
+      animation: popIn 0.22s ease-out forwards;
+    }
+
+    /* Glowing highlight for the 3 winning cells */
+    .cell.win-x {
+      background-color: var(--win-glow-x);
+      border-color: var(--color-x);
+      box-shadow: 0 0 18px var(--win-glow-x);
+    }
+
+    .cell.win-o {
+      background-color: var(--win-glow-o);
+      border-color: var(--color-o);
+      box-shadow: 0 0 18px var(--win-glow-o);
+    }
+
+    @keyframes popIn {
+      0% {
+        transform: scale(0.5);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.1);
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* =========================================
+       6. CONTROL BUTTONS
+       ========================================= */
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background-color: var(--color-o);
+      color: var(--bg-dark);
+    }
+
+    .btn-secondary {
+      background-color: var(--cell-bg);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--cell-hover);
+    }
+
+    /* =========================================
+       7. MOBILE RESPONSIVENESS
+       ========================================= */
+    @media (max-width: 420px) {
+      .game-container {
+        padding: 1.25rem;
+      }
+
+      .cell {
+        font-size: 2.4rem;
+      }
+
+      .controls {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Game Card -->
+  <div class="game-container">
+    <h1>TIC-TAC-TOE</h1>
+
+    <!-- Scoreboard -->
+    <div class="scoreboard">
+      <div class="score-card score-x">
+        <span class="score-label">X Wins</span>
+        <span class="score-value" id="score-x">0</span>
+      </div>
+      <div class="score-card score-draw">
+        <span class="score-label">Draws</span>
+        <span class="score-value" id="score-draw">0</span>
+      </div>
+      <div class="score-card score-o">
+        <span class="score-label">O Wins</span>
+        <span class="score-value" id="score-o">0</span>
+      </div>
+    </div>
+
+    <!-- Turn / Result Status Banner -->
+    <div class="status-banner status-x" id="status">Player X's Turn</div>
+
+    <!-- 3x3 Board Grid (each cell has a data-index from 0 to 8) -->
+    <div class="board" id="board">
+      <button class="cell" data-index="0" aria-label="Cell 1"></button>
+      <button class="cell" data-index="1" aria-label="Cell 2"></button>
+      <button class="cell" data-index="2" aria-label="Cell 3"></button>
+      <button class="cell" data-index="3" aria-label="Cell 4"></button>
+      <button class="cell" data-index="4" aria-label="Cell 5"></button>
+      <button class="cell" data-index="5" aria-label="Cell 6"></button>
+      <button class="cell" data-index="6" aria-label="Cell 7"></button>
+      <button class="cell" data-index="7" aria-label="Cell 8"></button>
+      <button class="cell" data-index="8" aria-label="Cell 9"></button>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="controls">
+      <button class="btn btn-primary" id="restart-btn">New Round</button>
+      <button class="btn btn-secondary" id="reset-scores-btn">Reset Scores</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================
+       1. GAME STATE VARIABLES
+       ========================================= */
+    // Represents the 9 cells on the board (empty string means unoccupied)
+    let board = ["", "", "", "", "", "", "", "", ""];
+
+    // Tracks whose turn it is ('X' always starts)
+    let currentPlayer = "X";
+
+    // Prevents clicking cells after someone wins or draws
+    let gameActive = true;
+
+    // Tracks total scores across rounds
+    let scores = {
+      X: 0,
+      O: 0,
+      draw: 0
+    };
+
+    /* =========================================
+       2. WINNING PATTERNS
+       ========================================= */
+    // All 8 possible 3-in-a-row index combinations
+    const winningConditions = [
+      [0, 1, 2], // Top row
+      [3, 4, 5], // Middle row
+      [6, 7, 8], // Bottom row
+      [0, 3, 6], // Left column
+      [1, 4, 7], // Middle column
+      [2, 5, 8], // Right column
+      [0, 4, 8], // Diagonal (top-left to bottom-right)
+      [2, 4, 6]  // Diagonal (top-right to bottom-left)
+    ];
+
+    /* =========================================
+       3. DOM ELEMENTS
+       ========================================= */
+    const cells = document.querySelectorAll(".cell");
+    const statusBanner = document.getElementById("status");
+    const scoreXEl = document.getElementById("score-x");
+    const scoreOEl = document.getElementById("score-o");
+    const scoreDrawEl = document.getElementById("score-draw");
+    const restartBtn = document.getElementById("restart-btn");
+    const resetScoresBtn = document.getElementById("reset-scores-btn");
+
+    /* =========================================
+       4. CORE GAME FUNCTIONS
+       ========================================= */
+
+    /**
+     * Runs whenever a player clicks on one of the 9 board cells.
+     */
+    function handleCellClick(event) {
+      const clickedCell = event.target;
+      const cellIndex = parseInt(clickedCell.getAttribute("data-index"));
+
+      // Ignore the click if the cell is already taken or the game is over
+      if (board[cellIndex] !== "" || !gameActive) {
+        return;
+      }
+
+      // 1. Update our internal board array
+      board[cellIndex] = currentPlayer;
+
+      // 2. Update the visual cell on the screen
+      clickedCell.textContent = currentPlayer;
+      clickedCell.classList.add("taken", currentPlayer.toLowerCase());
+
+      // 3. Check if this move won the game or caused a draw
+      checkResult();
+    }
+
+    /**
+     * Checks all 8 winning patterns and draw conditions after each move.
+     */
+    function checkResult() {
+      let roundWon = false;
+      let winningLine = [];
+
+      // Loop through each of the 8 winning combinations
+      for (let i = 0; i < winningConditions.length; i++) {
+        const [a, b, c] = winningConditions[i];
+
+        // Skip if any of the 3 cells is still empty
+        if (board[a] === "" || board[b] === "" || board[c] === "") {
+          continue;
+        }
+
+        // If all 3 cells match, we have a winner!
+        if (board[a] === board[b] && board[b] === board[c]) {
+          roundWon = true;
+          winningLine = [a, b, c];
+          break;
+        }
+      }
+
+      // Handle a Win
+      if (roundWon) {
+        gameActive = false;
+        scores[currentPlayer]++;
+        updateScoreboard();
+
+        // Highlight the 3 winning cells
+        const winClass = currentPlayer === "X" ? "win-x" : "win-o";
+        winningLine.forEach((index) => {
+          cells[index].classList.add(winClass);
+        });
+
+        statusBanner.textContent = `Player ${currentPlayer} Wins!`;
+        statusBanner.className = `status-banner status-${currentPlayer.toLowerCase()}`;
+        return;
+      }
+
+      // Handle a Draw (no empty cells left and no winner)
+      if (!board.includes("")) {
+        gameActive = false;
+        scores.draw++;
+        updateScoreboard();
+
+        statusBanner.textContent = "It's a Draw!";
+        statusBanner.className = "status-banner";
+        return;
+      }
+
+      // Otherwise, switch turns and keep playing
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      statusBanner.textContent = `Player ${currentPlayer}'s Turn`;
+      statusBanner.className = `status-banner status-${currentPlayer.toLowerCase()}`;
+    }
+
+    /**
+     * Updates the scoreboard numbers on the screen.
+     */
+    function updateScoreboard() {
+      scoreXEl.textContent = scores.X;
+      scoreOEl.textContent = scores.O;
+      scoreDrawEl.textContent = scores.draw;
+    }
+
+    /**
+     * Clears the board for a new round while keeping the current scores.
+     */
+    function restartGame() {
+      board = ["", "", "", "", "", "", "", "", ""];
+      currentPlayer = "X";
+      gameActive = true;
+
+      // Reset every cell's text and classes
+      cells.forEach((cell) => {
+        cell.textContent = "";
+        cell.className = "cell";
+      });
+
+      statusBanner.textContent = "Player X's Turn";
+      statusBanner.className = "status-banner status-x";
+    }
+
+    /**
+     * Resets all scores back to 0 and starts a fresh round.
+     */
+    function resetScores() {
+      scores = { X: 0, O: 0, draw: 0 };
+      updateScoreboard();
+      restartGame();
+    }
+
+    /* =========================================
+       5. EVENT LISTENERS
+       ========================================= */
+    cells.forEach((cell) => cell.addEventListener("click", handleCellClick));
+    restartBtn.addEventListener("click", restartGame);
+    resetScoresBtn.addEventListener("click", resetScores);
+  </script>
+</body>
+</html>
